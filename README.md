@@ -15,6 +15,7 @@ One Zabbix template – for **Zabbix 7.4 and Zabbix 8.0** – to see the **updat
 ## 🆕 What's new
 
 - 🆕 **Zabbix 8.0**: the template is exported for Zabbix 8.0 too (`template_patchbix_8.0.yaml`), next to the Zabbix 7.4 template (`template_patchbix.yaml`) – the same items, triggers and dashboard. This version is published only here; the [Zabbix community templates](https://github.com/zabbix/community-templates) have the 7.4 template.
+- 🆕 **Global dashboard for Zabbix 8.0**: the export of the global dashboard of all hosts, with its summary host and template, is in [`dashboard/`](dashboard/) – see [Global dashboard](#global-dashboard--zabbix-80-export--zabbix-74-on-request-). For Zabbix 7.4 I'll send the procedure on request.
 - 🆕 **Forced KB updates on Windows**: `{$PATCH.CONF.UPDATE_PACKAGE}` takes Windows KB numbers too (`KB5143580, KB5137282`). Each host installs right away only the KB numbers Windows Update offers to it and reports the others as not offered, so one list for all Windows versions can be set in the template. Linux ignores the KB numbers and Windows ignores the package names.
 - 🚨 **Forced update for a critical vulnerability**: update just the affected packages on Linux right away from Zabbix (`{$PATCH.CONF.UPDATE_PACKAGE}`), with Ansible or on the host – also outside the maintenance window, without `AUTO_UPDATE` and also when they are excluded. The reboot runs right away or in the next maintenance window, after its updates. Shown on the host dashboard – see [Urgent update of a package](#urgent-update-of-a-package-critical-fix).
 - 🚫 **Excluded updates**: updates and packages that are never installed (`EXCLUDE` / `{$PATCH.CONF.EXCLUDE}`), per host, per template or globally; pending updates that match are marked `(excluded)`.
@@ -74,6 +75,7 @@ By default the check script **only reports** (`AUTO_UPDATE` not set = false), se
 |------|-------------|
 | `template_patchbix.yaml` | Zabbix **7.4** export with the template `PatchBix - Patch management all OS` (items, triggers, host dashboard) |
 | `template_patchbix_8.0.yaml` | The same template exported from Zabbix **8.0** |
+| `dashboard/patchbix_summary_8.0.yaml`, `dashboard/patchbix_global_dashboard_8.0.yaml` | Zabbix **8.0**: the [global dashboard](#global-dashboard--zabbix-80-export--zabbix-74-on-request-) of all hosts with its summary host and template |
 | `scripts/patchbix-windows.ps1` | Windows check script (PowerShell, Windows Update Agent API); optionally installs the updates (`-Update`, `-AutoUpdate`) |
 | `scripts/patchbix-linux.sh` | Linux check script (bash, apt / dnf / yum); optionally installs the updates (`--update`, `--auto-update`) |
 | `scripts/patchbix-setup-windows.ps1` | Setup on one Windows host without Ansible (menu: monitor / check / update / force): installs / updates the embedded check script, schedules it (Task Scheduler: check, check after a reboot, automatic update), writes `patchbix.conf`, installs the `UserParameter` for the host macros and runs the check |
@@ -136,11 +138,32 @@ The **host dashboard is included in the template** and is imported with it. Zabb
 |:---:|:---:|:---:|
 | [![Host dashboard – overview](images/host_dashboard_1.png)](images/host_dashboard_1.png) | [![Host dashboard – categories and severity](images/host_dashboard_2.png)](images/host_dashboard_2.png) | [![Host dashboard – installs and history](images/host_dashboard_3.png)](images/host_dashboard_3.png) |
 
-### Global dashboard – on request 📨
+### Global dashboard – Zabbix 8.0 export ✅, Zabbix 7.4 on request 📨
 
-The **global dashboard of all hosts is not part of this repository** and is not imported with the template (Zabbix can't export a global dashboard together with a template). **I can send it to you on request**, or help you fit it to your environment: 📧 [info@duprtech.sk](mailto:info@duprtech.sk)
+The global dashboard of all hosts is not imported with the template, because Zabbix can't export a global dashboard together with a template. Besides the template on the hosts, it uses three more parts:
 
-Besides the template on the hosts, the global dashboard uses a **helper (summary) host** with aggregate items, a second small template on it and a **read-only Zabbix API token** (only `item.get` and read access to the hosts) – thanks to it the charts of the OS versions, maintenance windows and check script versions update themselves when a new value appears.
+- a **helper (summary) host** `PatchBix summary` with aggregate items,
+- a second small template on it, `PatchBix - Patch management summary`,
+- a **read-only Zabbix API token** (only `item.get` and read access to the hosts). With it the charts of the OS versions, maintenance windows and check script versions update themselves when a new value appears.
+
+**Zabbix 8.0** can export dashboards, so the [`dashboard/`](dashboard/) folder has everything:
+
+| File | Contents |
+|------|----------|
+| `dashboard/patchbix_summary_8.0.yaml` | The template `PatchBix - Patch management summary` and the host `PatchBix summary` (host group `PatchBix`) |
+| `dashboard/patchbix_global_dashboard_8.0.yaml` | The global dashboard `PatchBix - Patch management` |
+
+1. Import `template_patchbix_8.0.yaml` first, if you haven't yet.
+2. Import `dashboard/patchbix_summary_8.0.yaml` (*Data collection → Hosts → Import*).
+3. Create the read-only API user: a user role with the API method `item.get` only and no access to the UI, and a user with read permission to the host groups of the patch management hosts. Create an API token for this user (*Users → API tokens*).
+4. On the host `PatchBix summary` set the macros:
+   - `{$PATCH.API.URL}`: the frontend API URL as the Zabbix server sees it, for example `https://zabbix.example.com/api_jsonrpc.php`,
+   - `{$PATCH.API.TOKEN}`: the token, as *Secret text*.
+5. Import `dashboard/patchbix_global_dashboard_8.0.yaml` (*Dashboards → Import*). The dashboard finds the items by the host name `PatchBix summary`, so the host must exist before the import.
+
+The charts of the OS versions, windows and script versions fill in after the first run of the item *Patch summary - API values* (every 30 minutes). The aggregate items count all monitored hosts with the template.
+
+**Zabbix 7.4** can't export or import a global dashboard. **I'll send you the procedure on request**, or set it up in your environment: 📧 [info@duprtech.sk](mailto:info@duprtech.sk)
 
 | Overview | All hosts | Reboot and installs |
 |:---:|:---:|:---:|

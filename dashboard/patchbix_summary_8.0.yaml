@@ -1,0 +1,496 @@
+zabbix_export:
+  version: '8.0'
+  template_groups:
+    - uuid: 846977d1dfed4968bc5f8bdb363285bc
+      name: 'Templates/Operating systems'
+  host_groups:
+    - uuid: 61228a13531f49f8893d9845509e9960
+      name: PatchBix
+  templates:
+    - uuid: 533be6ab8fb14b31880f480b6908127f
+      template: 'PatchBix - Patch management summary'
+      name: 'PatchBix - Patch management summary'
+      description: |
+        PatchBix (Zabbix patch management) - summary of the patch management hosts for the global dashboard 'PatchBix - Patch management':
+        how many hosts have which check script version, which maintenance window and which OS version.
+        Linked to the summary host 'PatchBix summary' (dashboard/patchbix_summary_8.0.yaml has both). The values are discovered by itself:
+        the item 'Patch summary - API values' reads patch.script.version, patch.maintenance.window and patch.os.name
+        of all hosts with one Zabbix API call (item.get), three discovery rules create a counting item per value,
+        items of values no host has any more are removed. The pie charts select the items by name pattern,
+        so new versions, windows and OS versions appear without any change.
+        Macros: {$PATCH.API.URL} = the frontend API URL as the Zabbix server sees it,
+        {$PATCH.API.TOKEN} = API token of a read-only user (role of type User, API method item.get,
+        read permission to the host groups of the patch management hosts).
+        Source: https://github.com/DuprTECH/PatchBix-Zabbix-Patch-Management-Windows-Linux
+        Contact / custom work: info@duprtech.sk
+      groups:
+        - name: 'Templates/Operating systems'
+      items:
+        - uuid: 0186173c6bdc4094bb50e1786f6e7e15
+          name: 'Patch summary - API values'
+          type: HTTP_AGENT
+          key: patch.lld.api
+          delay: 30m
+          history: '0'
+          value_type: TEXT
+          description: 'Last values of patch.script.version, patch.maintenance.window and patch.os.name of all monitored hosts (Zabbix API item.get), for the discovery rules. Not kept in the history.'
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var r = JSON.parse(value);
+                  if (r.error) {
+                      throw 'Zabbix API: ' + r.error.message + ' ' + (r.error.data || '');
+                  }
+                  return JSON.stringify(r.result);
+          timeout: 30s
+          url: '{$PATCH.API.URL}'
+          post_type: JSON
+          posts: '{"jsonrpc":"2.0","method":"item.get","params":{"output":["key_","lastvalue"],"filter":{"key_":["patch.script.version","patch.maintenance.window","patch.os.name"]},"templated":false,"monitored":true},"id":1}'
+          headers:
+            - name: Authorization
+              value: 'Bearer {$PATCH.API.TOKEN}'
+          request_method: POST
+          tags:
+            - tag: service
+              value: patch-management
+        - uuid: 29233d56782a432e9e886abe4e586f1e
+          name: 'Script version: none (old)'
+          type: CALCULATED
+          key: patch.lld.script.none
+          delay: 5m
+          history: 7d
+          params: 'count(last_foreach(/*/patch.script.version),"regexp","^-?$")'
+          description: 'Hosts with an older check script that sends no version.'
+          tags:
+            - tag: service
+              value: patch-management
+        - uuid: 69aeb8e1f77c4af990a7b97391f101ae
+          name: 'Maintenance window: none'
+          type: CALCULATED
+          key: patch.lld.window.none
+          delay: 5m
+          history: 7d
+          params: 'count(last_foreach(/*/patch.maintenance.window),"regexp","^-?$")'
+          description: 'Hosts without a maintenance window ("-") or with an older check script (empty).'
+          tags:
+            - tag: service
+              value: patch-management
+      discovery_rules:
+        - uuid: 59acd8ab20564b0cad7b38b10b395b25
+          name: 'OS versions'
+          type: DEPENDENT
+          key: patch.lld.os.discovery
+          lifetime: 1d
+          description: 'OS versions of the hosts (patch.os.name grouped by the major version: Windows Server 2022, Debian 12, Ubuntu 24.04, ...) from the API values.'
+          item_prototypes:
+            - uuid: da7a8c3fac5c469ea8969c82ec6a3718
+              name: 'OS: {#VALUE}'
+              type: CALCULATED
+              key: 'patch.lld.os[{#KEY}]'
+              delay: 5m
+              history: 7d
+              params: 'count(last_foreach(/*/patch.os.name),"regexp","{#REGEX}")'
+              description: 'Hosts with the OS version {#VALUE}.'
+              tags:
+                - tag: service
+                  value: patch-management
+          master_item:
+            key: patch.lld.api
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var items = JSON.parse(value), seen = {}, keys = {}, out = [];
+                  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }
+                  function slug(s) {
+                      var k = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'all', n = k, i = 2;
+                      while (keys[n]) { n = k + '-' + i++; }
+                      keys[n] = 1;
+                      return n;
+                  }
+                  // [regex of the OS name, function (match) -> [label, regex of the hosts]]
+                  var groups = [
+                      [/^Microsoft Windows Server (\d{4}(?: R2)?)/, function (m) { return ['Windows Server ' + m[1], '^Microsoft Windows Server ' + esc(m[1]) + '( |$)']; }],
+                      [/^Microsoft Windows (\d+)/, function (m) { return ['Windows ' + m[1], '^Microsoft Windows ' + m[1] + '( |$)']; }],
+                      [/^Debian GNU\/Linux (\d+)/, function (m) { return ['Debian ' + m[1], '^Debian GNU/Linux ' + m[1] + '( |$)']; }],
+                      [/^Ubuntu (\d+\.\d+)/, function (m) { return ['Ubuntu ' + m[1], '^Ubuntu ' + esc(m[1])]; }],
+                      [/^(Red Hat Enterprise Linux|Rocky Linux|AlmaLinux|Oracle Linux Server|CentOS Stream|CentOS Linux|Fedora Linux|openSUSE Leap|SUSE Linux Enterprise Server)\D*?(\d+)/,
+                       function (m) { return [m[1] + ' ' + m[2], '^' + esc(m[1]) + '\\D*?' + m[2] + '([^0-9]|$)']; }]
+                  ];
+                  items.forEach(function (it) {
+                      if (it.key_ !== 'patch.os.name') return;
+                      var v = (it.lastvalue || '').trim(), g = null, i, m;
+                      if (!v) return;
+                      for (i = 0; i < groups.length && !g; i++) {
+                          m = v.match(groups[i][0]);
+                          if (m) g = groups[i][1](m);
+                      }
+                      if (!g) g = [v, '^' + esc(v) + '$'];
+                      if (seen[g[0]]) return;
+                      seen[g[0]] = 1;
+                      out.push({'{#VALUE}': g[0], '{#KEY}': slug(g[0]), '{#REGEX}': g[1]});
+                  });
+                  return JSON.stringify(out);
+        - uuid: 862832175b0e47b8bdbb53294780be71
+          name: 'Check script versions'
+          type: DEPENDENT
+          key: patch.lld.script.discovery
+          lifetime: 1d
+          description: 'Check script versions of the hosts (patch.script.version) from the API values.'
+          item_prototypes:
+            - uuid: 1c89456e4a0841c583986cba1dabfb56
+              name: 'Script version: {#VALUE}'
+              type: CALCULATED
+              key: 'patch.lld.script[{#KEY}]'
+              delay: 5m
+              history: 7d
+              params: 'count(last_foreach(/*/patch.script.version),"regexp","{#REGEX}")'
+              description: 'Hosts with the check script version {#VALUE}.'
+              tags:
+                - tag: service
+                  value: patch-management
+          master_item:
+            key: patch.lld.api
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var items = JSON.parse(value), seen = {}, keys = {}, out = [];
+                  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }
+                  function slug(s) {
+                      var k = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'all', n = k, i = 2;
+                      while (keys[n]) { n = k + '-' + i++; }
+                      keys[n] = 1;
+                      return n;
+                  }
+                  items.forEach(function (it) {
+                      if (it.key_ !== 'patch.script.version') return;
+                      var v = (it.lastvalue || '').trim();
+                      if (!v || v === '-' || seen[v]) return;
+                      seen[v] = 1;
+                      out.push({'{#VALUE}': v, '{#KEY}': slug(v), '{#REGEX}': '^' + esc(v) + '$'});
+                  });
+                  return JSON.stringify(out);
+        - uuid: 695d9343c79c426cb7d458e6874bdc25
+          name: 'Maintenance windows'
+          type: DEPENDENT
+          key: patch.lld.window.discovery
+          lifetime: 1d
+          description: 'Maintenance windows of the hosts (patch.maintenance.window - the effective setting, macro or patchbix.conf) from the API values.'
+          item_prototypes:
+            - uuid: 1fc4766df7ab40d9816d70190eef8598
+              name: 'Maintenance window: {#VALUE}'
+              type: CALCULATED
+              key: 'patch.lld.window[{#KEY}]'
+              delay: 5m
+              history: 7d
+              params: 'count(last_foreach(/*/patch.maintenance.window),"regexp","{#REGEX}")'
+              description: 'Hosts with the maintenance window {#VALUE}.'
+              tags:
+                - tag: service
+                  value: patch-management
+          master_item:
+            key: patch.lld.api
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - |
+                  var items = JSON.parse(value), seen = {}, keys = {}, out = [];
+                  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }
+                  function slug(s) {
+                      var k = s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'all', n = k, i = 2;
+                      while (keys[n]) { n = k + '-' + i++; }
+                      keys[n] = 1;
+                      return n;
+                  }
+                  items.forEach(function (it) {
+                      if (it.key_ !== 'patch.maintenance.window') return;
+                      var v = (it.lastvalue || '').trim();
+                      if (!v || v === '-' || seen[v]) return;
+                      seen[v] = 1;
+                      out.push({'{#VALUE}': v, '{#KEY}': slug(v), '{#REGEX}': '^' + esc(v) + '$'});
+                  });
+                  return JSON.stringify(out);
+      tags:
+        - tag: class
+          value: os
+        - tag: target
+          value: patch-management
+      macros:
+        - macro: '{$PATCH.API.TOKEN}'
+          type: SECRET_TEXT
+          description: 'API token of a read-only Zabbix user: role of type User with the API method item.get allowed, read permission to the host groups of the patch management hosts.'
+        - macro: '{$PATCH.API.URL}'
+          value: 'http://localhost/zabbix/api_jsonrpc.php'
+          description: 'URL of the Zabbix frontend API as the Zabbix server sees it (for example https://zabbix.example.com/api_jsonrpc.php).'
+  hosts:
+    - host: 'PatchBix summary'
+      name: 'PatchBix summary'
+      description: 'Aggregate patch management items for the global dashboard ''PatchBix - Patch management'' (dashboard/patchbix_global_dashboard_8.0.yaml).'
+      templates:
+        - name: 'PatchBix - Patch management summary'
+      groups:
+        - name: PatchBix
+      items:
+        - name: Disabled
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[0]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'OS security'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[1]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",1)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'OS all'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[2]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",2)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch management'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[3]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",3)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'OS + Patch management'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[4]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",4)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Azure Update Manager'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[5]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",5)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Azure + Patch management'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[6]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",6)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: SCCM
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[7]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",7)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'SCCM + Patch management'
+          type: CALCULATED
+          key: 'patch.summary.autoupdate[8]'
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",8)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Compliance (hosts without security updates)'
+          type: CALCULATED
+          key: patch.summary.compliance
+          delay: 5m
+          history: 90d
+          value_type: FLOAT
+          units: '%'
+          params: '100*(last(//patch.summary.hosts)-last(//patch.summary.hosts.security))/last(//patch.summary.hosts)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts'
+          type: CALCULATED
+          key: patch.summary.hosts
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.check.age),"le",172800)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with automatic updates disabled'
+          type: CALCULATED
+          key: patch.summary.hosts.autoupdate.off
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.autoupdate),"eq",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with critical updates'
+          type: CALCULATED
+          key: patch.summary.hosts.critical
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.updates.critical),"gt",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with failed last install run'
+          type: CALCULATED
+          key: patch.summary.hosts.installfailed
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.install.status),"eq",1)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Linux hosts'
+          type: CALCULATED
+          key: patch.summary.hosts.linux
+          delay: 5m
+          history: 90d
+          params: last(//patch.summary.hosts)-last(//patch.summary.hosts.windows)
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts without update check data'
+          type: CALCULATED
+          key: patch.summary.hosts.nodata
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.check.age),"gt",172800)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts without installed updates for 45 days'
+          type: CALCULATED
+          key: patch.summary.hosts.outdated
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.lastupdate.age),"gt",3888000)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with reboot required'
+          type: CALCULATED
+          key: patch.summary.hosts.reboot
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.reboot.required),"eq",1)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with security updates'
+          type: CALCULATED
+          key: patch.summary.hosts.security
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.updates.security),"gt",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with update source unavailable'
+          type: CALCULATED
+          key: patch.summary.hosts.source.down
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.source.available),"eq",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts with pending updates'
+          type: CALCULATED
+          key: patch.summary.hosts.updates
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.updates.actionable),"gt",0)'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Hosts without pending updates'
+          type: CALCULATED
+          key: patch.summary.hosts.uptodate
+          delay: 5m
+          history: 90d
+          params: last(//patch.summary.hosts)-last(//patch.summary.hosts.updates)
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Windows hosts'
+          type: CALCULATED
+          key: patch.summary.hosts.windows
+          delay: 5m
+          history: 90d
+          params: 'count(last_foreach(/*/patch.service.startup))'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Average time since last update'
+          type: CALCULATED
+          key: patch.summary.lastupdate.avg
+          delay: 5m
+          history: 90d
+          value_type: FLOAT
+          units: uptime
+          params: 'avg(last_foreach(/*/patch.lastupdate.age))'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Pending updates (sum)'
+          type: CALCULATED
+          key: patch.summary.updates.all
+          delay: 5m
+          history: 90d
+          params: 'sum(last_foreach(/*/patch.updates.all))'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Pending critical updates (sum)'
+          type: CALCULATED
+          key: patch.summary.updates.critical
+          delay: 5m
+          history: 90d
+          params: 'sum(last_foreach(/*/patch.updates.critical))'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Pending security updates (sum)'
+          type: CALCULATED
+          key: patch.summary.updates.security
+          delay: 5m
+          history: 90d
+          params: 'sum(last_foreach(/*/patch.updates.security))'
+          tags:
+            - tag: service
+              value: patch-management
+        - name: 'Patch summary - Average uptime'
+          type: CALCULATED
+          key: patch.summary.uptime.avg
+          delay: 5m
+          history: 90d
+          value_type: FLOAT
+          units: uptime
+          params: 'avg(last_foreach(/*/patch.lastboot.age))'
+          tags:
+            - tag: service
+              value: patch-management
+      tags:
+        - tag: service
+          value: patch-management

@@ -1,0 +1,2604 @@
+zabbix_export:
+  version: '8.0'
+  dashboards:
+    - name: 'PatchBix - Patch management'
+      display_period: '60'
+      pages:
+        - name: Overview
+          widgets:
+            - type: item
+              name: Hosts
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+            - type: item
+              name: 'Pending updates'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.all
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+            - type: piechart
+              name: 'Hosts by OS version'
+              'y': '6'
+              width: '18'
+              height: '7'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: draw_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color
+                  value: 1E88E5
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.0.items.0
+                  value: 'OS: Windows*'
+                - type: STRING
+                  name: ds.1.color
+                  value: C2185B
+                - type: INTEGER
+                  name: ds.1.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.1.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.1.items.0
+                  value: 'OS: Debian*'
+                - type: STRING
+                  name: ds.2.color
+                  value: F57C00
+                - type: INTEGER
+                  name: ds.2.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.2.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.2.items.0
+                  value: 'OS: Ubuntu*'
+                - type: STRING
+                  name: ds.3.color
+                  value: 388E3C
+                - type: INTEGER
+                  name: ds.3.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.3.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.3.items.0
+                  value: 'OS: Red Hat*'
+                - type: STRING
+                  name: ds.3.items.1
+                  value: 'OS: Rocky*'
+                - type: STRING
+                  name: ds.3.items.2
+                  value: 'OS: AlmaLinux*'
+                - type: STRING
+                  name: ds.3.items.3
+                  value: 'OS: Oracle*'
+                - type: STRING
+                  name: ds.3.items.4
+                  value: 'OS: CentOS*'
+                - type: STRING
+                  name: ds.3.items.5
+                  value: 'OS: Fedora*'
+                - type: STRING
+                  name: ds.3.items.6
+                  value: 'OS: openSUSE*'
+                - type: STRING
+                  name: ds.3.items.7
+                  value: 'OS: SUSE*'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '10'
+                - type: INTEGER
+                  name: legend_value
+                  value: '1'
+                - type: INTEGER
+                  name: space
+                  value: '7'
+                - type: INTEGER
+                  name: stroke
+                  value: '7'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: INTEGER
+                  name: width
+                  value: '40'
+            - type: svggraph
+              name: 'Hosts without (green) / with (red) pending updates (1 year)'
+              'y': '13'
+              width: '36'
+              height: '6'
+              fields:
+                - type: INTEGER
+                  name: ds.0.approximation
+                  value: '2'
+                - type: INTEGER
+                  name: ds.0.axisy
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 388E3C
+                - type: STRING
+                  name: ds.0.color.1
+                  value: C62828
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.fill
+                  value: '7'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.uptodate
+                - type: ITEM
+                  name: ds.0.itemids.1
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.updates
+                - type: INTEGER
+                  name: ds.0.missingdatafunc
+                  value: '3'
+                - type: INTEGER
+                  name: ds.0.stacked
+                  value: '1'
+                - type: INTEGER
+                  name: lefty
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMHWU
+                - type: INTEGER
+                  name: righty
+                  value: '1'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1y
+                - type: STRING
+                  name: time_period.to
+                  value: now
+            - type: honeycomb
+              name: 'Hosts by pending security updates'
+              'y': '19'
+              width: '54'
+              height: '7'
+              fields:
+                - type: STRING
+                  name: items.0
+                  value: 'Patch - Updates: Security'
+                - type: STRING
+                  name: primary_label
+                  value: '{HOST.NAME}'
+                - type: STRING
+                  name: reference
+                  value: PMHCB
+                - type: INTEGER
+                  name: secondary_label_decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: show.0
+                  value: '1'
+                - type: INTEGER
+                  name: show.1
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+                - type: STRING
+                  name: thresholds.2.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.2.threshold
+                  value: '10'
+                - type: STRING
+                  name: thresholds.3.color
+                  value: 5B0E0E
+                - type: STRING
+                  name: thresholds.3.threshold
+                  value: '20'
+            - type: svggraph
+              name: 'Compliance - hosts without security updates (1 year)'
+              'y': '26'
+              width: '24'
+              height: '5'
+              fields:
+                - type: INTEGER
+                  name: ds.0.approximation
+                  value: '2'
+                - type: INTEGER
+                  name: ds.0.axisy
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 388E3C
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.fill
+                  value: '3'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.compliance
+                - type: INTEGER
+                  name: ds.0.missingdatafunc
+                  value: '3'
+                - type: INTEGER
+                  name: lefty
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '1'
+                - type: STRING
+                  name: reference
+                  value: PMCPA
+                - type: INTEGER
+                  name: righty
+                  value: '1'
+                - type: STRING
+                  name: righty_max
+                  value: '100'
+                - type: STRING
+                  name: righty_min
+                  value: '0'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1y
+                - type: STRING
+                  name: time_period.to
+                  value: now
+            - type: scatterplot
+              name: 'Hosts: time since last update (X) vs pending updates (Y) - top right first (orange > 30 d and >= 1, red > 45 d and >= 10)'
+              'y': '31'
+              width: '72'
+              height: '9'
+              fields:
+                - type: INTEGER
+                  name: ds.0.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: ds.0.aggregate_interval
+                  value: 1d
+                - type: STRING
+                  name: ds.0.color
+                  value: 1E88E5
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.hosts.0
+                  value: '*'
+                - type: INTEGER
+                  name: ds.0.marker_size
+                  value: '1'
+                - type: STRING
+                  name: ds.0.x_axis_items.0
+                  value: 'Patch - Last update age'
+                - type: STRING
+                  name: ds.0.y_axis_items.0
+                  value: 'Patch - Updates: All'
+                - type: INTEGER
+                  name: legend
+                  value: '0'
+                - type: STRING
+                  name: reference
+                  value: PMSCA
+                - type: STRING
+                  name: thresholds.0.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.0.x_axis_threshold
+                  value: '2592000'
+                - type: STRING
+                  name: thresholds.0.y_axis_threshold
+                  value: '1'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.1.x_axis_threshold
+                  value: '3888000'
+                - type: STRING
+                  name: thresholds.1.y_axis_threshold
+                  value: '10'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: STRING
+                  name: x_axis_min
+                  value: '0'
+                - type: STRING
+                  name: y_axis_min
+                  value: '0'
+            - type: problems
+              name: 'Patch management problems'
+              'y': '40'
+              width: '72'
+              height: '8'
+              fields:
+                - type: STRING
+                  name: reference
+                  value: PMPRA
+                - type: INTEGER
+                  name: show
+                  value: '3'
+                - type: INTEGER
+                  name: show_lines
+                  value: '25'
+                - type: INTEGER
+                  name: show_tags
+                  value: '3'
+                - type: INTEGER
+                  name: tags.0.operator
+                  value: '1'
+                - type: STRING
+                  name: tags.0.tag
+                  value: service
+                - type: STRING
+                  name: tags.0.value
+                  value: patch-management
+            - type: gauge
+              name: Compliance
+              x: '9'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '1'
+                - type: STRING
+                  name: empty_color
+                  value: E65660
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.compliance
+                - type: STRING
+                  name: max
+                  value: '100'
+                - type: STRING
+                  name: min
+                  value: '0'
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: INTEGER
+                  name: show.1
+                  value: '3'
+                - type: INTEGER
+                  name: show.2
+                  value: '5'
+                - type: INTEGER
+                  name: units_size
+                  value: '20'
+                - type: STRING
+                  name: value_arc_color
+                  value: 4CAF50
+                - type: INTEGER
+                  name: value_arc_size
+                  value: '30'
+                - type: INTEGER
+                  name: value_size
+                  value: '30'
+            - type: item
+              name: 'Pending security updates'
+              x: '9'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.security
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '1'
+            - type: item
+              name: 'With pending updates'
+              x: '18'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.updates
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Pending critical updates'
+              x: '18'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.critical
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '1'
+            - type: piechart
+              name: 'Update compliance'
+              x: '18'
+              'y': '6'
+              width: '18'
+              height: '7'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: draw_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 388E3C
+                - type: STRING
+                  name: ds.0.color.1
+                  value: C62828
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.uptodate
+                - type: ITEM
+                  name: ds.0.itemids.1
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.updates
+                - type: INTEGER
+                  name: ds.0.type.0
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.1
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '3'
+                - type: INTEGER
+                  name: space
+                  value: '7'
+                - type: INTEGER
+                  name: stroke
+                  value: '7'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: INTEGER
+                  name: total_show
+                  value: '1'
+                - type: INTEGER
+                  name: value_bold
+                  value: '1'
+                - type: INTEGER
+                  name: width
+                  value: '40'
+            - type: svggraph
+              name: 'Hosts with reboot required (1 year)'
+              x: '24'
+              'y': '26'
+              width: '24'
+              height: '5'
+              fields:
+                - type: INTEGER
+                  name: ds.0.approximation
+                  value: '4'
+                - type: INTEGER
+                  name: ds.0.axisy
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: F9A825
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.reboot
+                - type: INTEGER
+                  name: ds.0.missingdatafunc
+                  value: '3'
+                - type: INTEGER
+                  name: ds.0.type
+                  value: '3'
+                - type: INTEGER
+                  name: lefty
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '1'
+                - type: STRING
+                  name: reference
+                  value: PMRBA
+                - type: INTEGER
+                  name: righty
+                  value: '1'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1y
+                - type: STRING
+                  name: time_period.to
+                  value: now
+            - type: item
+              name: 'With security updates'
+              x: '27'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.security
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Not updated for 45+ days'
+              x: '27'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.outdated
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: F57C00
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'With critical updates'
+              x: '36'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.critical
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Automatic updates off'
+              x: '36'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.autoupdate.off
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+            - type: piechart
+              name: 'Automatic updates'
+              x: '36'
+              'y': '6'
+              width: '18'
+              height: '7'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: draw_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 9E9E9E
+                - type: STRING
+                  name: ds.0.color.1
+                  value: F9A825
+                - type: STRING
+                  name: ds.0.color.2
+                  value: 1E88E5
+                - type: STRING
+                  name: ds.0.color.3
+                  value: 5E35B1
+                - type: STRING
+                  name: ds.0.color.4
+                  value: F57C00
+                - type: STRING
+                  name: ds.0.color.5
+                  value: 00ACC1
+                - type: STRING
+                  name: ds.0.color.6
+                  value: E64A19
+                - type: STRING
+                  name: ds.0.color.7
+                  value: B75F11
+                - type: STRING
+                  name: ds.0.color.8
+                  value: C62828
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[0]'
+                - type: ITEM
+                  name: ds.0.itemids.1
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[1]'
+                - type: ITEM
+                  name: ds.0.itemids.2
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[2]'
+                - type: ITEM
+                  name: ds.0.itemids.3
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[3]'
+                - type: ITEM
+                  name: ds.0.itemids.4
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[4]'
+                - type: ITEM
+                  name: ds.0.itemids.5
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[5]'
+                - type: ITEM
+                  name: ds.0.itemids.6
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[6]'
+                - type: ITEM
+                  name: ds.0.itemids.7
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[7]'
+                - type: ITEM
+                  name: ds.0.itemids.8
+                  value:
+                    host: 'PatchBix summary'
+                    key: 'patch.summary.autoupdate[8]'
+                - type: INTEGER
+                  name: ds.0.type.0
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.1
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.2
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.3
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.4
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.5
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.6
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.7
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.type.8
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '10'
+                - type: INTEGER
+                  name: legend_value
+                  value: '1'
+                - type: INTEGER
+                  name: space
+                  value: '7'
+                - type: INTEGER
+                  name: stroke
+                  value: '7'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: INTEGER
+                  name: width
+                  value: '40'
+            - type: svggraph
+              name: 'Pending updates - all / security / critical (1 year)'
+              x: '36'
+              'y': '13'
+              width: '36'
+              height: '6'
+              fields:
+                - type: INTEGER
+                  name: ds.0.approximation
+                  value: '4'
+                - type: INTEGER
+                  name: ds.0.axisy
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 1E88E5
+                - type: STRING
+                  name: ds.0.color.1
+                  value: F57C00
+                - type: STRING
+                  name: ds.0.color.2
+                  value: C62828
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.fill
+                  value: '2'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.all
+                - type: ITEM
+                  name: ds.0.itemids.1
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.security
+                - type: ITEM
+                  name: ds.0.itemids.2
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.updates.critical
+                - type: INTEGER
+                  name: ds.0.missingdatafunc
+                  value: '3'
+                - type: INTEGER
+                  name: lefty
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '3'
+                - type: STRING
+                  name: reference
+                  value: PMPUA
+                - type: INTEGER
+                  name: righty
+                  value: '1'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1y
+                - type: STRING
+                  name: time_period.to
+                  value: now
+            - type: item
+              name: 'Reboot required'
+              x: '45'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.reboot
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: F9A825
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Update source down'
+              x: '45'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.source.down
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: svggraph
+              name: 'Average uptime / time since update (1 year)'
+              x: '48'
+              'y': '26'
+              width: '24'
+              height: '5'
+              fields:
+                - type: INTEGER
+                  name: ds.0.approximation
+                  value: '4'
+                - type: INTEGER
+                  name: ds.0.axisy
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color.0
+                  value: 00ACC1
+                - type: STRING
+                  name: ds.0.color.1
+                  value: F57C00
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '0'
+                - type: INTEGER
+                  name: ds.0.fill
+                  value: '3'
+                - type: ITEM
+                  name: ds.0.itemids.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.uptime.avg
+                - type: ITEM
+                  name: ds.0.itemids.1
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.lastupdate.avg
+                - type: INTEGER
+                  name: ds.0.missingdatafunc
+                  value: '3'
+                - type: INTEGER
+                  name: lefty
+                  value: '0'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMUPA
+                - type: INTEGER
+                  name: righty
+                  value: '1'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1y
+                - type: STRING
+                  name: time_period.to
+                  value: now
+            - type: item
+              name: 'Failed installs'
+              x: '54'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.installfailed
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Average uptime'
+              x: '54'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.uptime.avg
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: INTEGER
+                  name: value_size
+                  value: '20'
+            - type: piechart
+              name: 'Maintenance windows (config)'
+              x: '54'
+              'y': '6'
+              width: '18'
+              height: '7'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: draw_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color
+                  value: 7B1FA2
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.0.items.0
+                  value: 'Maintenance window: *'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '10'
+                - type: INTEGER
+                  name: legend_value
+                  value: '1'
+                - type: INTEGER
+                  name: space
+                  value: '7'
+                - type: INTEGER
+                  name: stroke
+                  value: '7'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: INTEGER
+                  name: width
+                  value: '40'
+            - type: piechart
+              name: 'Check script versions'
+              x: '54'
+              'y': '19'
+              width: '18'
+              height: '7'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: INTEGER
+                  name: draw_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.color
+                  value: 43A047
+                - type: INTEGER
+                  name: ds.0.dataset_type
+                  value: '1'
+                - type: STRING
+                  name: ds.0.hosts.0
+                  value: 'PatchBix summary'
+                - type: STRING
+                  name: ds.0.items.0
+                  value: 'Script version: *'
+                - type: INTEGER
+                  name: legend_columns
+                  value: '1'
+                - type: INTEGER
+                  name: legend_lines
+                  value: '10'
+                - type: INTEGER
+                  name: legend_value
+                  value: '1'
+                - type: INTEGER
+                  name: space
+                  value: '7'
+                - type: INTEGER
+                  name: stroke
+                  value: '7'
+                - type: STRING
+                  name: time_period.from
+                  value: now-1d
+                - type: STRING
+                  name: time_period.to
+                  value: now
+                - type: INTEGER
+                  name: width
+                  value: '40'
+            - type: item
+              name: 'No data'
+              x: '63'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.hosts.nodata
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: STRING
+                  name: thresholds.0.color
+                  value: 388E3C
+                - type: STRING
+                  name: thresholds.0.threshold
+                  value: '0'
+                - type: STRING
+                  name: thresholds.1.color
+                  value: C62828
+                - type: STRING
+                  name: thresholds.1.threshold
+                  value: '1'
+            - type: item
+              name: 'Average time since update'
+              x: '63'
+              'y': '3'
+              width: '9'
+              height: '3'
+              fields:
+                - type: INTEGER
+                  name: decimal_places
+                  value: '0'
+                - type: ITEM
+                  name: itemid.0
+                  value:
+                    host: 'PatchBix summary'
+                    key: patch.summary.lastupdate.avg
+                - type: INTEGER
+                  name: show.0
+                  value: '2'
+                - type: INTEGER
+                  name: value_size
+                  value: '20'
+        - name: Hosts
+          widgets:
+            - type: tophosts
+              name: 'All hosts - pending updates'
+              width: '72'
+              height: '40'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '2'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch - OS name'
+                - type: STRING
+                  name: columns.1.name
+                  value: OS
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch - Updates: All'
+                - type: STRING
+                  name: columns.2.name
+                  value: All
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch - Updates: Critical'
+                - type: STRING
+                  name: columns.3.name
+                  value: Crit
+                - type: STRING
+                  name: columns.4.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.4.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.4.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.4.item
+                  value: 'Patch - Updates: Security'
+                - type: STRING
+                  name: columns.4.name
+                  value: Sec
+                - type: STRING
+                  name: columns.5.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.5.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.5.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.5.item
+                  value: 'Patch - Updates: Kernel'
+                - type: STRING
+                  name: columns.5.name
+                  value: Kernel
+                - type: STRING
+                  name: columns.6.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.6.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.6.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.6.item
+                  value: 'Patch - Updates: Definition'
+                - type: STRING
+                  name: columns.6.name
+                  value: Def
+                - type: STRING
+                  name: columns.7.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.7.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.7.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.7.item
+                  value: 'Patch - Updates: Held / hidden'
+                - type: STRING
+                  name: columns.7.name
+                  value: Held
+                - type: STRING
+                  name: columns.8.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.8.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.8.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.8.item
+                  value: 'Patch - Reboot required'
+                - type: STRING
+                  name: columns.8.name
+                  value: Reboot
+                - type: STRING
+                  name: columns.9.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.9.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.9.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.9.item
+                  value: 'Patch - Time since last reboot'
+                - type: STRING
+                  name: columns.9.name
+                  value: Uptime
+                - type: STRING
+                  name: columns.10.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.10.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.10.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.10.item
+                  value: 'Patch - Last update age'
+                - type: STRING
+                  name: columns.10.name
+                  value: 'Last update'
+                - type: STRING
+                  name: columns.11.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.11.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.11.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.11.item
+                  value: 'Patch - Automatic updates'
+                - type: STRING
+                  name: columns.11.name
+                  value: Auto
+                - type: STRING
+                  name: columns.12.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.12.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.12.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.12.item
+                  value: 'Patch - Automatic updates detail'
+                - type: STRING
+                  name: columns.12.name
+                  value: 'Auto detail'
+                - type: STRING
+                  name: columns.13.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.13.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.13.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.13.item
+                  value: 'Patch - Update source'
+                - type: STRING
+                  name: columns.13.name
+                  value: 'Update source'
+                - type: STRING
+                  name: columns.14.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.14.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.14.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.14.item
+                  value: 'Patch - Update source availability'
+                - type: STRING
+                  name: columns.14.name
+                  value: Source
+                - type: STRING
+                  name: columns.15.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.15.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.15.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.15.item
+                  value: 'Patch - Last check age'
+                - type: STRING
+                  name: columns.15.name
+                  value: 'Last check'
+                - type: STRING
+                  name: columns.16.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.16.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.16.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.16.item
+                  value: 'Patch - Check result'
+                - type: STRING
+                  name: columns.16.name
+                  value: Check
+                - type: STRING
+                  name: columns.17.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.17.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.17.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.17.item
+                  value: 'Patch - Check script version'
+                - type: STRING
+                  name: columns.17.name
+                  value: Script
+                - type: STRING
+                  name: columns.18.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.18.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.18.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.18.item
+                  value: 'Patch - Config'
+                - type: STRING
+                  name: columns.18.name
+                  value: 'Config (✎ macro, ▤ conf)'
+                - type: STRING
+                  name: columns.19.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.19.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.19.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.19.item
+                  value: 'Patch - Excluded updates (config)'
+                - type: STRING
+                  name: columns.19.name
+                  value: Excluded
+                - type: STRING
+                  name: columns.20.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.20.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.20.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.20.item
+                  value: 'Patch - Updates: Excluded'
+                - type: STRING
+                  name: columns.20.name
+                  value: 'Excl. pending'
+                - type: STRING
+                  name: columns.21.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.21.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.21.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.21.item
+                  value: 'Patch - Urgent package update'
+                - type: STRING
+                  name: columns.21.name
+                  value: 'Urgent update'
+                - type: STRING
+                  name: columns.22.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.22.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.22.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.22.item
+                  value: 'Patch - Reboot after urgent update'
+                - type: STRING
+                  name: columns.22.name
+                  value: 'Upd. reboot'
+                - type: STRING
+                  name: columns.23.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.23.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.23.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.23.item
+                  value: 'Patch - Reboot scheduled (maintenance window)'
+                - type: STRING
+                  name: columns.23.name
+                  value: 'Reboot sched.'
+                - type: STRING
+                  name: columnsthresholds.2.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.2.color.1
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.2.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.2.threshold.1
+                  value: '10'
+                - type: STRING
+                  name: columnsthresholds.3.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.3.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.4.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.4.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.5.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.5.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.8.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.8.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.9.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.9.threshold.0
+                  value: '7776000'
+                - type: STRING
+                  name: columnsthresholds.10.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.10.color.1
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.10.threshold.0
+                  value: '2592000'
+                - type: STRING
+                  name: columnsthresholds.10.threshold.1
+                  value: '3888000'
+                - type: STRING
+                  name: columnsthresholds.11.color.0
+                  value: ''
+                - type: STRING
+                  name: columnsthresholds.11.color.1
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.11.color.2
+                  value: 1E88E5
+                - type: STRING
+                  name: columnsthresholds.11.color.3
+                  value: 5E35B1
+                - type: STRING
+                  name: columnsthresholds.11.color.4
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.11.color.5
+                  value: 00ACC1
+                - type: STRING
+                  name: columnsthresholds.11.color.6
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.11.color.7
+                  value: B75F11
+                - type: STRING
+                  name: columnsthresholds.11.color.8
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.11.threshold.0
+                  value: '0'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.1
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.2
+                  value: '2'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.3
+                  value: '3'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.4
+                  value: '4'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.5
+                  value: '5'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.6
+                  value: '6'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.7
+                  value: '7'
+                - type: STRING
+                  name: columnsthresholds.11.threshold.8
+                  value: '8'
+                - type: STRING
+                  name: columnsthresholds.14.color.0
+                  value: B75F11
+                - type: STRING
+                  name: columnsthresholds.14.color.1
+                  value: ''
+                - type: STRING
+                  name: columnsthresholds.14.threshold.0
+                  value: '0'
+                - type: STRING
+                  name: columnsthresholds.14.threshold.1
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.15.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.15.threshold.0
+                  value: '172800'
+                - type: STRING
+                  name: columnsthresholds.20.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.20.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.23.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.23.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMTHA
+                - type: INTEGER
+                  name: show_lines
+                  value: '500'
+        - name: 'Reboot and installs'
+          widgets:
+            - type: tophosts
+              name: 'Longest uptime (reboot needed / missing patches)'
+              width: '36'
+              height: '20'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch - Time since last reboot'
+                - type: STRING
+                  name: columns.1.name
+                  value: Uptime
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch - Reboot required'
+                - type: STRING
+                  name: columns.2.name
+                  value: Reboot
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch - Reboot reason'
+                - type: STRING
+                  name: columns.3.name
+                  value: Reason
+                - type: STRING
+                  name: columnsthresholds.1.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.1.threshold.0
+                  value: '7776000'
+                - type: STRING
+                  name: columnsthresholds.2.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.2.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMTHB
+                - type: INTEGER
+                  name: show_lines
+                  value: '50'
+            - type: tophosts
+              name: 'Last install runs'
+              'y': '20'
+              width: '72'
+              height: '20'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: INTEGER
+                  name: columns.1.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch install - Status'
+                - type: STRING
+                  name: columns.1.name
+                  value: Status
+                - type: STRING
+                  name: columns.1.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.1.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.2.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch install - Installed count'
+                - type: STRING
+                  name: columns.2.name
+                  value: Installed
+                - type: STRING
+                  name: columns.2.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.2.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.3.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch install - Failed count'
+                - type: STRING
+                  name: columns.3.name
+                  value: Failed
+                - type: STRING
+                  name: columns.3.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.3.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.4.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.4.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.4.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.4.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.4.item
+                  value: 'Patch install - Last run age'
+                - type: STRING
+                  name: columns.4.name
+                  value: 'Last run'
+                - type: STRING
+                  name: columns.4.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.4.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.5.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.5.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.5.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.5.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.5.item
+                  value: 'Patch install - Result'
+                - type: STRING
+                  name: columns.5.name
+                  value: Result
+                - type: STRING
+                  name: columns.5.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.5.time_period.to
+                  value: now
+                - type: STRING
+                  name: columnsthresholds.1.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.1.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.3.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.3.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMTHD
+                - type: INTEGER
+                  name: show_lines
+                  value: '200'
+            - type: tophosts
+              name: 'Urgent package update and reboots scheduled for the maintenance window'
+              'y': '40'
+              width: '72'
+              height: '12'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch - Reboot scheduled (maintenance window)'
+                - type: STRING
+                  name: columns.1.name
+                  value: 'Reboot scheduled'
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch - Urgent package update'
+                - type: STRING
+                  name: columns.2.name
+                  value: 'Urgent update'
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch - Reboot after urgent update'
+                - type: STRING
+                  name: columns.3.name
+                  value: 'Reboot after it'
+                - type: STRING
+                  name: columns.4.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.4.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.4.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.4.item
+                  value: 'Patch - Reboot required'
+                - type: STRING
+                  name: columns.4.name
+                  value: Reboot
+                - type: STRING
+                  name: columns.5.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.5.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.5.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.5.item
+                  value: 'Patch - Next maintenance window'
+                - type: STRING
+                  name: columns.5.name
+                  value: 'Next window'
+                - type: INTEGER
+                  name: columns.6.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.6.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.6.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.6.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.6.item
+                  value: 'Patch install - Result'
+                - type: STRING
+                  name: columns.6.name
+                  value: 'Last install result'
+                - type: STRING
+                  name: columns.6.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.6.time_period.to
+                  value: now
+                - type: STRING
+                  name: columnsthresholds.1.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.1.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.4.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.4.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMTHE
+                - type: INTEGER
+                  name: show_lines
+                  value: '100'
+            - type: tophosts
+              name: 'Longest without installed updates'
+              x: '36'
+              width: '36'
+              height: '20'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch - Last update age'
+                - type: STRING
+                  name: columns.1.name
+                  value: 'Last update'
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch - Updates: All'
+                - type: STRING
+                  name: columns.2.name
+                  value: Pending
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch - Next maintenance window'
+                - type: STRING
+                  name: columns.3.name
+                  value: 'Next window'
+                - type: STRING
+                  name: columnsthresholds.1.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.1.color.1
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.1.threshold.0
+                  value: '2592000'
+                - type: STRING
+                  name: columnsthresholds.1.threshold.1
+                  value: '3888000'
+                - type: STRING
+                  name: columnsthresholds.2.color.0
+                  value: F57C00
+                - type: STRING
+                  name: columnsthresholds.2.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMTHC
+                - type: INTEGER
+                  name: show_lines
+                  value: '50'
+        - name: 'Last updated'
+          widgets:
+            - type: tophosts
+              name: 'Last install runs (newest first) - result and installed updates'
+              width: '72'
+              height: '28'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: INTEGER
+                  name: columns.1.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch install - Last run time'
+                - type: STRING
+                  name: columns.1.name
+                  value: 'Last run'
+                - type: STRING
+                  name: columns.1.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.1.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.2.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch install - Status'
+                - type: STRING
+                  name: columns.2.name
+                  value: Status
+                - type: STRING
+                  name: columns.2.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.2.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.3.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch install - Installed count'
+                - type: STRING
+                  name: columns.3.name
+                  value: Installed
+                - type: STRING
+                  name: columns.3.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.3.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.4.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.4.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.4.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.4.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.4.item
+                  value: 'Patch install - Failed count'
+                - type: STRING
+                  name: columns.4.name
+                  value: Failed
+                - type: STRING
+                  name: columns.4.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.4.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.5.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.5.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.5.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.5.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.5.item
+                  value: 'Patch install - Result'
+                - type: STRING
+                  name: columns.5.name
+                  value: Result
+                - type: STRING
+                  name: columns.5.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.5.time_period.to
+                  value: now
+                - type: INTEGER
+                  name: columns.6.aggregate_function
+                  value: '7'
+                - type: STRING
+                  name: columns.6.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.6.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.6.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.6.item
+                  value: 'Patch install - Installed updates'
+                - type: STRING
+                  name: columns.6.name
+                  value: 'Installed updates'
+                - type: STRING
+                  name: columns.6.time_period.from
+                  value: now-90d
+                - type: STRING
+                  name: columns.6.time_period.to
+                  value: now
+                - type: STRING
+                  name: columns.7.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.7.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.7.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.7.item
+                  value: 'Patch - Reboot required'
+                - type: STRING
+                  name: columns.7.name
+                  value: Reboot
+                - type: STRING
+                  name: columns.8.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.8.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.8.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.8.item
+                  value: 'Patch - Last update installed'
+                - type: STRING
+                  name: columns.8.name
+                  value: 'Last update installed'
+                - type: STRING
+                  name: columns.9.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.9.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.9.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.9.item
+                  value: 'Patch - Update history'
+                - type: STRING
+                  name: columns.9.name
+                  value: 'Update history (on the host)'
+                - type: STRING
+                  name: columnsthresholds.2.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.2.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.4.color.0
+                  value: C62828
+                - type: STRING
+                  name: columnsthresholds.4.threshold.0
+                  value: '1'
+                - type: STRING
+                  name: columnsthresholds.7.color.0
+                  value: F9A825
+                - type: STRING
+                  name: columnsthresholds.7.threshold.0
+                  value: '1'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMLUA
+                - type: INTEGER
+                  name: show_lines
+                  value: '200'
+            - type: problems
+              name: 'Failed install runs'
+              'y': '28'
+              width: '72'
+              height: '10'
+              fields:
+                - type: STRING
+                  name: problem
+                  value: 'install run failed'
+                - type: STRING
+                  name: reference
+                  value: PMPRB
+                - type: INTEGER
+                  name: show
+                  value: '1'
+                - type: INTEGER
+                  name: show_lines
+                  value: '25'
+                - type: INTEGER
+                  name: show_tags
+                  value: '3'
+                - type: INTEGER
+                  name: tags.0.operator
+                  value: '1'
+                - type: STRING
+                  name: tags.0.tag
+                  value: service
+                - type: STRING
+                  name: tags.0.value
+                  value: patch-management
+            - type: tophosts
+              name: 'All hosts - last update installed on the host (any source: PatchBix, Azure Update Manager, OS, manual), newest first'
+              'y': '38'
+              width: '72'
+              height: '20'
+              fields:
+                - type: INTEGER
+                  name: column
+                  value: '1'
+                - type: STRING
+                  name: columns.0.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.0.data
+                  value: '2'
+                - type: STRING
+                  name: columns.0.name
+                  value: Host
+                - type: STRING
+                  name: columns.1.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.1.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.1.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.1.item
+                  value: 'Patch - Last update installed'
+                - type: STRING
+                  name: columns.1.name
+                  value: 'Last update installed'
+                - type: STRING
+                  name: columns.2.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.2.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.2.decimal_places
+                  value: '0'
+                - type: STRING
+                  name: columns.2.item
+                  value: 'Patch - Updates: All'
+                - type: STRING
+                  name: columns.2.name
+                  value: Pending
+                - type: STRING
+                  name: columns.3.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.3.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.3.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.3.item
+                  value: 'Patch - Automatic updates detail'
+                - type: STRING
+                  name: columns.3.name
+                  value: 'Automatic updates'
+                - type: STRING
+                  name: columns.4.base_color
+                  value: ''
+                - type: INTEGER
+                  name: columns.4.data
+                  value: '1'
+                - type: INTEGER
+                  name: columns.4.display_value_as
+                  value: '1'
+                - type: STRING
+                  name: columns.4.item
+                  value: 'Patch - Update history'
+                - type: STRING
+                  name: columns.4.name
+                  value: 'Update history (on the host)'
+                - type: INTEGER
+                  name: order
+                  value: '2'
+                - type: STRING
+                  name: reference
+                  value: PMLUB
+                - type: INTEGER
+                  name: show_lines
+                  value: '200'
