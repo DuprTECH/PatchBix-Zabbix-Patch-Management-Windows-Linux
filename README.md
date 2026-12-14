@@ -15,7 +15,7 @@ One Zabbix template – for **Zabbix 7.4 and Zabbix 8.0** – to see the **updat
 ## 🆕 What's new
 
 - 🆕 **Zabbix 8.0**: the template is exported for Zabbix 8.0 too (`template_patchbix_8.0.yaml`), next to the Zabbix 7.4 template (`template_patchbix.yaml`) – the same items, triggers and dashboard. This version is published only here; the [Zabbix community templates](https://github.com/zabbix/community-templates) have the 7.4 template.
-- 🆕 **Global dashboard for Zabbix 8.0**: the export of the global dashboard of all hosts, with its summary host and template, is in [`dashboard/`](dashboard/) – see [Global dashboard](#global-dashboard--zabbix-80-export--zabbix-74-on-request-). For Zabbix 7.4 I'll send the procedure on request.
+- 🆕 **Global dashboard for Zabbix 7.4 and 8.0**: the Python script [`dashboard/patchbix_dashboard.py`](dashboard/patchbix_dashboard.py) creates the global dashboard of all hosts together with its helper host and a read-only API user and token – see [Global dashboard](#global-dashboard--zabbix-74-and-80-python-script).
 - 🆕 **Forced KB updates on Windows**: `{$PATCH.CONF.UPDATE_PACKAGE}` takes Windows KB numbers too (`KB5143580, KB5137282`). Each host installs right away only the KB numbers Windows Update offers to it and reports the others as not offered, so one list for all Windows versions can be set in the template. Linux ignores the KB numbers and Windows ignores the package names.
 - 🚨 **Forced update for a critical vulnerability**: update just the affected packages on Linux right away from Zabbix (`{$PATCH.CONF.UPDATE_PACKAGE}`), with Ansible or on the host – also outside the maintenance window, without `AUTO_UPDATE` and also when they are excluded. The reboot runs right away or in the next maintenance window, after its updates. Shown on the host dashboard – see [Urgent update of a package](#urgent-update-of-a-package-critical-fix).
 - 🚫 **Excluded updates**: updates and packages that are never installed (`EXCLUDE` / `{$PATCH.CONF.EXCLUDE}`), per host, per template or globally; pending updates that match are marked `(excluded)`.
@@ -75,7 +75,7 @@ By default the check script **only reports** (`AUTO_UPDATE` not set = false), se
 |------|-------------|
 | `template_patchbix.yaml` | Zabbix **7.4** export with the template `PatchBix - Patch management all OS` (items, triggers, host dashboard) |
 | `template_patchbix_8.0.yaml` | The same template exported from Zabbix **8.0** |
-| `dashboard/patchbix_summary_8.0.yaml`, `dashboard/patchbix_global_dashboard_8.0.yaml` | Zabbix **8.0**: the [global dashboard](#global-dashboard--zabbix-80-export--zabbix-74-on-request-) of all hosts with its summary host and template |
+| `dashboard/patchbix_dashboard.py`, `dashboard/template_patchbix_summary_7.4.yaml`, `dashboard/template_patchbix_summary_8.0.yaml` | Zabbix **7.4 / 8.0**: the script that creates the [global dashboard](#global-dashboard--zabbix-74-and-80-python-script) of all hosts, and the template of its summary host |
 | `scripts/patchbix-windows.ps1` | Windows check script (PowerShell, Windows Update Agent API); optionally installs the updates (`-Update`, `-AutoUpdate`) |
 | `scripts/patchbix-linux.sh` | Linux check script (bash, apt / dnf / yum); optionally installs the updates (`--update`, `--auto-update`) |
 | `scripts/patchbix-setup-windows.ps1` | Setup on one Windows host without Ansible (menu: monitor / check / update / force): installs / updates the embedded check script, schedules it (Task Scheduler: check, check after a reboot, automatic update), writes `patchbix.conf`, installs the `UserParameter` for the host macros and runs the check |
@@ -138,32 +138,66 @@ The **host dashboard is included in the template** and is imported with it. Zabb
 |:---:|:---:|:---:|
 | [![Host dashboard – overview](images/host_dashboard_1.png)](images/host_dashboard_1.png) | [![Host dashboard – categories and severity](images/host_dashboard_2.png)](images/host_dashboard_2.png) | [![Host dashboard – installs and history](images/host_dashboard_3.png)](images/host_dashboard_3.png) |
 
-### Global dashboard – Zabbix 8.0 export ✅, Zabbix 7.4 on request 📨
+### Global dashboard – Zabbix 7.4 and 8.0 (Python script)
 
-The global dashboard of all hosts is not imported with the template, because Zabbix can't export a global dashboard together with a template. Besides the template on the hosts, it uses three more parts:
+The global dashboard of all hosts is not part of the template: a template can't carry a global dashboard. It is created by the Python script [`dashboard/patchbix_dashboard.py`](dashboard/patchbix_dashboard.py) through the Zabbix API, the same way on **Zabbix 7.4 and 8.0**. Besides the template on the hosts, the dashboard uses:
 
-- a **helper (summary) host** `PatchBix summary` with aggregate items,
-- a second small template on it, `PatchBix - Patch management summary`,
-- a **read-only Zabbix API token** (only `item.get` and read access to the hosts). With it the charts of the OS versions, maintenance windows and check script versions update themselves when a new value appears.
+- a **helper (summary) host** `PatchBix summary` (host group `PatchBix`) with aggregate items – hosts with pending / security / critical updates, compliance, reboot required, automatic updates and so on,
+- the small template `PatchBix - Patch management summary` on it, which discovers by itself the OS versions, maintenance windows and check script versions of the hosts,
+- a **read-only API user and token** for that template (only the API method `item.get`, no access to the UI).
 
-**Zabbix 8.0** can export dashboards, so the [`dashboard/`](dashboard/) folder has everything:
+The script creates all of it – the host, its items, the API user and token, the dashboard. You only import the summary template first.
 
 | File | Contents |
 |------|----------|
-| `dashboard/patchbix_summary_8.0.yaml` | The template `PatchBix - Patch management summary` and the host `PatchBix summary` (host group `PatchBix`) |
-| `dashboard/patchbix_global_dashboard_8.0.yaml` | The global dashboard `PatchBix - Patch management` |
+| `dashboard/patchbix_dashboard.py` | Creates or updates the summary host, the read-only API user with its token and the global dashboard `PatchBix` (Python 3.6+, no extra modules) |
+| `dashboard/template_patchbix_summary_7.4.yaml` | The template `PatchBix - Patch management summary` for Zabbix **7.4** |
+| `dashboard/template_patchbix_summary_8.0.yaml` | The same template for Zabbix **8.0** |
 
-1. Import `template_patchbix_8.0.yaml` first, if you haven't yet.
-2. Import `dashboard/patchbix_summary_8.0.yaml` (*Data collection → Hosts → Import*).
-3. Create the read-only API user: a user role with the API method `item.get` only and no access to the UI, and a user with read permission to the host groups of the patch management hosts. Create an API token for this user (*Users → API tokens*).
-4. On the host `PatchBix summary` set the macros:
-   - `{$PATCH.API.URL}`: the frontend API URL as the Zabbix server sees it, for example `https://zabbix.example.com/api_jsonrpc.php`,
-   - `{$PATCH.API.TOKEN}`: the token, as *Secret text*.
-5. Import `dashboard/patchbix_global_dashboard_8.0.yaml` (*Dashboards → Import*). The dashboard finds the items by the host name `PatchBix summary`, so the host must exist before the import.
+**Step by step:**
 
-The charts of the OS versions, windows and script versions fill in after the first run of the item *Patch summary - API values* (every 30 minutes). The aggregate items count all monitored hosts with the template.
+1. Import the main template if you haven't yet: `template_patchbix.yaml` (7.4) or `template_patchbix_8.0.yaml` (8.0).
+2. Import the summary template for your version: `dashboard/template_patchbix_summary_7.4.yaml` or `dashboard/template_patchbix_summary_8.0.yaml` (*Data collection → Templates → Import*).
+3. Create an API token of a **Super admin** user (*Users → API tokens → Create API token*). The script needs it to create the host, the user role, the user and the dashboard. You can delete this token after the script finishes – the dashboard doesn't use it.
+4. Run the script on any machine that reaches the Zabbix frontend (Linux, Windows, the Zabbix server itself):
 
-**Zabbix 7.4** can't export or import a global dashboard. **I'll send you the procedure on request**, or set it up in your environment: 📧 [info@duprtech.sk](mailto:info@duprtech.sk)
+   ```bash
+   export ZABBIX_URL=https://zabbix.example.com
+   export ZABBIX_TOKEN=<API token of the Super admin>
+   python3 dashboard/patchbix_dashboard.py --create-api-user
+   ```
+
+   On Windows (PowerShell):
+
+   ```powershell
+   $env:ZABBIX_URL = "https://zabbix.example.com"
+   $env:ZABBIX_TOKEN = "<API token of the Super admin>"
+   py dashboard\patchbix_dashboard.py --create-api-user
+   ```
+
+   The script:
+   - reads the Zabbix version and checks that both templates are imported,
+   - creates the host group `PatchBix` and the host `PatchBix summary` with the aggregate items and links the summary template to it,
+   - with `--create-api-user` creates the role `PatchBix API read-only` (API method `item.get` only, no UI), the user group `PatchBix API` (no frontend access), the user `patchbix-api` and its token `PatchBix summary`, and stores the token in the secret macro `{$PATCH.API.TOKEN}` of the summary host,
+   - sets `{$PATCH.API.URL}` of the summary host to the frontend URL,
+   - creates the global dashboard `PatchBix` and prints its link.
+5. If the Zabbix server reaches the frontend under another URL than you do (for example `http://localhost/zabbix`), add `--api-url http://localhost/zabbix/api_jsonrpc.php` – that is the URL the summary template calls.
+
+Options worth knowing:
+
+| Option | Meaning |
+|--------|---------|
+| `--group "Linux servers" --group "Windows servers"` | Only the hosts in these host groups (default: all hosts with the template) |
+| `--name "Patch management"` | Another dashboard name (default `PatchBix`) |
+| `--api-token <token>` | Use your own read-only token instead of `--create-api-user` |
+| `--renew-api-token` | With `--create-api-user`: generate a new token also when the macro is already set |
+| `--insecure` | Don't verify the TLS certificate of the frontend |
+
+Running the script again is safe: it finds the host, the items, the user and the dashboard by name and updates them (the existing token is kept). Changes you make to the dashboard in the UI are overwritten by the next run.
+
+The tiles fill in within 5 minutes (the interval of the aggregate items), the charts of the OS versions, maintenance windows and script versions after the first run of the item *Patch summary - API values* (every 30 minutes). **Zabbix 7.4** has no scatter plot widget, so the script leaves the chart *time since last update vs pending updates* out there; everything else is the same.
+
+Need help with it? I'll set it up in your environment: 📧 [info@duprtech.sk](mailto:info@duprtech.sk)
 
 | Overview | All hosts | Reboot and installs |
 |:---:|:---:|:---:|
