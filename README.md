@@ -15,6 +15,7 @@ One Zabbix template – for **Zabbix 7.4 and Zabbix 8.0** – to see the **updat
 ## 🆕 What's new
 
 - 🆕 **Zabbix 8.0**: the template is exported for Zabbix 8.0 too (`template_patchbix_8.0.yaml`), next to the Zabbix 7.4 template (`template_patchbix.yaml`) – the same items, triggers and dashboard. This version is published only here; the [Zabbix community templates](https://github.com/zabbix/community-templates) have the 7.4 template.
+- 🆕 **Forced KB updates on Windows**: `{$PATCH.CONF.UPDATE_PACKAGE}` takes Windows KB numbers too (`KB5143580, KB5137282`). Each host installs right away only the KB numbers Windows Update offers to it and reports the others as not offered, so one list for all Windows versions can be set in the template. Linux ignores the KB numbers and Windows ignores the package names.
 - 🚨 **Forced update for a critical vulnerability**: update just the affected packages on Linux right away from Zabbix (`{$PATCH.CONF.UPDATE_PACKAGE}`), with Ansible or on the host – also outside the maintenance window, without `AUTO_UPDATE` and also when they are excluded. The reboot runs right away or in the next maintenance window, after its updates. Shown on the host dashboard – see [Urgent update of a package](#urgent-update-of-a-package-critical-fix).
 - 🚫 **Excluded updates**: updates and packages that are never installed (`EXCLUDE` / `{$PATCH.CONF.EXCLUDE}`), per host, per template or globally; pending updates that match are marked `(excluded)`.
 - 🗓️ **Maintenance window on several days** (`Tue+Thu`), Linux updates **keep 3 kernels** (the running one and 2 fallback).
@@ -265,7 +266,7 @@ AUTO_UPDATE="true"
 EXCLUDE="kernel*, docker-ce"
 # reboot after updates when needed: true / false (false = the reboot is only reported)
 REBOOT="true"
-# Linux: urgent update of these packages at the next automatic run, once per value (see below)
+# urgent update at the next automatic run, once per value (see below): Linux packages, Windows KB numbers
 UPDATE_PACKAGE="openssl, libssl*"
 # its reboot when needed: true = right away, false = in the maintenance window, after its updates (default), never
 UPDATE_REBOOT="false"
@@ -300,7 +301,21 @@ When a critical fix comes out, update just the affected packages on Linux right 
 
 - **Reboot in the maintenance window** (`false`): the package is updated right away, the reboot waits for the maintenance window where the updates normally run (`MAINTENANCE_WINDOW` / `{$PATCH.CONF.WINDOW}`): the update run of the window installs its updates and then reboots once. Without `AUTO_UPDATE` (nothing is installed in the window) the host reboots when the window opens. Without a window the reboot is only reported (*reboot by hand*). A reboot in the meantime cancels it.
 - **Once per value**: the macro stays set, but the update runs only once for it. To run the same packages again, clear the macro, wait 15 minutes and set it again (or change the value).
-- The macros need the `UserParameter` of check script 26.11.18 or newer – run the setup script / playbook again on the hosts (it updates it and restarts the agent).
+- The macros need the `UserParameter` of check script 26.11.18 or newer (Windows: 26.12.14) – run the setup script / playbook again on the hosts (it updates it and restarts the agent).
+
+#### Windows: forced KB updates
+
+On Windows the same macro takes **KB numbers**: `{$PATCH.CONF.UPDATE_PACKAGE}` = `KB5143580, KB5137282`. The next run of the task *PatchBix auto update* (every 15 min) installs right away only these updates. It installs them also outside the maintenance window, without `AUTO_UPDATE`, when they are in `EXCLUDE` and when they are hidden. Windows Update offers each KB only to the Windows versions it is for, so you can put the KB numbers for all versions into one value, for example in the template:
+
+```
+KB5137289, KB5137290, KB5137295, KB5137287, KB5137284, KB5137282, KB5143582, KB5143581, KB5143584, KB5143580, KB5143588
+```
+
+- The result is in *Patch - Last install result*, for example `OK, installed 2, failed 0, reboot in the maintenance window 2026-12-15 04:00 (KB update: KB5137289 … KB5143588, not offered (installed or not for this Windows): KB5137290 …)`.
+- KB numbers that are already installed or are for another Windows version show as *not offered*. Hotpatch KBs are offered only to hotpatch-enrolled hosts; the others get the normal cumulative update.
+- Linux hosts ignore the KB numbers, and Windows hosts ignore the package names, so one value works for all hosts.
+- The reboot works as on Linux (`{$PATCH.CONF.UPDATE_REBOOT}`). By default the host reboots in its maintenance window, after the update run of the window.
+- By hand on the host: `patchbix-windows.ps1 -UpdatePackage "KB5143580, KB5137282" [-Reboot true|false|never]`.
 
 ### Settings from Zabbix (host macros)
 
@@ -312,7 +327,7 @@ The same settings can be set in Zabbix, per host (or in a template linked to a g
 | `{$PATCH.CONF.WINDOW}` | `MAINTENANCE_WINDOW` | `all Wed 03:00-05:00`, `all Tue+Thu 03:00-05:00`, `all Mon-Fri 03:00-05:00`, `crit+sec 1-7 02:00-03:00, all Sat 03:00-06:00`; **`all` = all update types, `1-7` = every day, `Tue+Thu` = Tuesday and Thursday** (the agent doesn't allow `*`), `none` = no window |
 | `{$PATCH.CONF.EXCLUDE}` | `EXCLUDE` | `kernel%, docker-ce` – **`%` = wildcard** (the agent doesn't allow `*`), `none` = nothing excluded |
 | `{$PATCH.CONF.REBOOT}` | `REBOOT` | `true` / `false` |
-| `{$PATCH.CONF.UPDATE_PACKAGE}` | `UPDATE_PACKAGE` | Linux: `openssl, libssl%` – [urgent package update](#urgent-update-of-a-package-critical-fix) at the next automatic run, `%` = wildcard |
+| `{$PATCH.CONF.UPDATE_PACKAGE}` | `UPDATE_PACKAGE` | Linux: `openssl, libssl%`, Windows: `KB5143580, KB5137282` – [urgent update](#urgent-update-of-a-package-critical-fix) at the next automatic run, `%` = wildcard |
 | `{$PATCH.CONF.UPDATE_REBOOT}` | `UPDATE_REBOOT` | `true` = reboot right away, `false` = in the maintenance window (default), `never` |
 
 > ⚠️ **No `*` in the macros.** The Zabbix agent (`UnsafeUserParameters=0`) refuses the whole item when a macro value has `*` (or `"` `'` `$` `;` `|` `#` …): the item *Patch - Settings from host macros (agent)* becomes *not supported* with `Character "*" is not allowed` and **none of the macros of the host get to it** – also not `{$PATCH.CONF.AUTO_UPDATE}`, so the host stays at check only. Use `all` for the update types, `1-7` (or `Mon-Sun`) for every day and `%` as the wildcard in `{$PATCH.CONF.EXCLUDE}`. In `patchbix.conf` `*` works.
@@ -348,7 +363,7 @@ The playbook patches 25 % of the hosts at a time (`patch_serial`), reboots when 
 | `{$PATCH.LASTUPDATE.MAXAGE}` | `30d` | Alert when no updates were installed for this time and security or critical updates are pending (drivers, definitions and other updates alone do not alert) |
 | `{$PATCH.CHECK.CMD}` | `/usr/local/bin/patchbix-linux.sh` | Command of the agent item *Patch - Run update check* |
 | `{$PATCH.CONF.WINDOW}`, `{$PATCH.CONF.AUTO_UPDATE}`, `{$PATCH.CONF.EXCLUDE}`, `{$PATCH.CONF.REBOOT}` | empty | Patch settings from Zabbix, override `patchbix.conf` – see [Settings from Zabbix](#settings-from-zabbix-host-macros) |
-| `{$PATCH.CONF.UPDATE_PACKAGE}`, `{$PATCH.CONF.UPDATE_REBOOT}` | empty | Linux: [urgent package update](#urgent-update-of-a-package-critical-fix) and its reboot (`true` = right away, `false` = in the maintenance window) |
+| `{$PATCH.CONF.UPDATE_PACKAGE}`, `{$PATCH.CONF.UPDATE_REBOOT}` | empty | [Urgent update](#urgent-update-of-a-package-critical-fix) (Linux packages, Windows KB numbers) and its reboot (`true` = right away, `false` = in the maintenance window) |
 
 ## Notes
 

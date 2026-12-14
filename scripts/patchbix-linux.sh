@@ -44,7 +44,8 @@
 #                                          windows can be set first and turned on later, host by host)
 #   UPDATE_PACKAGE="openssl, libssl3"      urgent update of these packages: the next --auto-update (cron every
 #                                          15 min) does --update-package once per value (also outside the window,
-#                                          also without AUTO_UPDATE); to run the same value again, clear it first
+#                                          also without AUTO_UPDATE); to run the same value again, clear it first;
+#                                          Windows KB numbers (KB5034441) in it are ignored
 #   UPDATE_REBOOT="false"                  reboot after UPDATE_PACKAGE when needed: true = right away, false =
 #                                          in the maintenance window where the updates run, after them (default;
 #                                          without AUTO_UPDATE when it opens; never = only report it)
@@ -101,7 +102,7 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}
 export PATH
 
 # Version of this script (item patch.script.version), YY.MM.DD[.n] (.n = another change the same day) - change it with every change of the script
-SCRIPT_VERSION="26.11.18.2"
+SCRIPT_VERSION="26.12.14"
 
 ZABBIX_SENDER="${ZABBIX_SENDER:-zabbix_sender}"
 HISTORY_LINES="${HISTORY_LINES:-50}"
@@ -223,6 +224,12 @@ reboot_mode() {
     esac
 }
 UPDATE_PACKAGE=$(trim "$(conf_get UPDATE_PACKAGE)")
+# Windows KB numbers (KB5034441) in the value are left out, so one value (for example a template macro)
+# can serve Windows and Linux hosts
+if printf '%s' "$UPDATE_PACKAGE" | grep -qiE '(^|[ ,])KB[0-9]+([ ,]|$)'; then
+    UPDATE_PACKAGE=$(printf '%s\n' "$UPDATE_PACKAGE" | tr ',' ' ' | awk '{
+        o = ""; for (i = 1; i <= NF; i++) if (toupper($i) !~ /^KB[0-9]+$/) o = o (o == "" ? "" : ", ") $i; print o }')
+fi
 UPDATE_REBOOT=$(reboot_mode "$(trim "$(conf_get UPDATE_REBOOT)")") || UPDATE_REBOOT=window
 # Reboot of this run: "" = REBOOT (--update), otherwise now / window / no (--reboot, UPDATE_REBOOT)
 REBOOT_MODE=""

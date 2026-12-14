@@ -58,6 +58,15 @@
       REBOOT="true"                             reboot after updates when needed (false = report only)
       AUTO_UPDATE="true"                        the automatic updates in the window on (default false: the
                                                 windows can be set first and turned on later, host by host)
+      UPDATE_PACKAGE="KB5143580, KB5137282"     urgent update of these KB numbers: the next -AutoUpdate (task every
+                                                15 min) installs them once per value (also outside the window, also
+                                                without AUTO_UPDATE and EXCLUDE); KB numbers not offered to the host
+                                                (installed, or for another Windows version) are reported. Names that
+                                                are not KB numbers are Linux packages and are ignored, so one value
+                                                can serve all hosts. To run the same value again, clear it first.
+      UPDATE_REBOOT="false"                     reboot after UPDATE_PACKAGE when needed: true = right away, false =
+                                                in the maintenance window where the updates run, after them (default;
+                                                without AUTO_UPDATE when it opens; never = only report it)
     They are sent to Zabbix (patch.maintenance.*, patch.exclude, patch.updates.excluded,
     patch.reboot.allowed, patch.autoupdate.config) and read by the install job (Ansible) with -ShowConfig.
 
@@ -78,6 +87,16 @@
 .PARAMETER Force
     With -Update: install all updates, also outside a maintenance window.
 
+.PARAMETER UpdatePackage
+    Install only these updates now: KB numbers, comma separated ("KB5143580, KB5137282"), also outside a
+    maintenance window and also when they are in EXCLUDE (urgent fix, like UPDATE_PACKAGE). KB numbers that
+    Windows Update doesn't offer to the host are reported. The result goes to patch.install.*, then the check
+    runs. Reboot when needed: -Reboot / UPDATE_REBOOT.
+
+.PARAMETER Reboot
+    With -UpdatePackage: true = reboot right away when needed, false = in the next maintenance window (after
+    its update run, -AutoUpdate), never = only report it (default: UPDATE_REBOOT).
+
 .PARAMETER ResendInstall
     Send the result of the last install run to Zabbix again, with the time of the run
     (saved in C:\ProgramData\patchbix\install-result.json). For a result that Zabbix didn't keep, for
@@ -85,8 +104,9 @@
     Zabbix confirms such values as processed and drops them.
 
 .PARAMETER ZabbixConfig
-    For the Zabbix agent (UserParameter patch.config): "<window>|<auto update>|<exclude>|<reboot>", the
-    values of the host macros {$PATCH.CONF.WINDOW}, {$PATCH.CONF.AUTO_UPDATE}, {$PATCH.CONF.EXCLUDE}, {$PATCH.CONF.REBOOT}. The set (non empty) ones are validated and written to
+    For the Zabbix agent (UserParameter patch.config): "<window>|<auto update>|<exclude>|<reboot>|<update
+    package>|<update reboot>", the values of the host macros {$PATCH.CONF.WINDOW}, {$PATCH.CONF.AUTO_UPDATE},
+    {$PATCH.CONF.EXCLUDE}, {$PATCH.CONF.REBOOT}, {$PATCH.CONF.UPDATE_PACKAGE}, {$PATCH.CONF.UPDATE_REBOOT}. The set (non empty) ones are validated and written to
     patchbix-from-zbx-host-macro.cache next to patchbix.conf (only when they changed); its keys win over
     patchbix.conf, which is never changed from Zabbix. Prints OK / ERROR for the item.
     The agent forbids * " ' $ ; | # and other characters in the values, so: window all = all update types
@@ -123,6 +143,8 @@ param(
     [switch]$Update,
     [switch]$AutoUpdate,
     [switch]$Force,
+    [string]$UpdatePackage,
+    [string]$Reboot,
     [switch]$ResendInstall,
     [string]$ZabbixConfig,
     [switch]$InstallAgentConfig,
@@ -132,7 +154,7 @@ param(
 $start = Get-Date
 
 # Version of this script (item patch.script.version), YY.MM.DD[.n] (.n = another change the same day) - change it with every change of the script
-$ScriptVersion = '26.11.17'
+$ScriptVersion = '26.12.14'
 
 # Update classification IDs (language independent)
 $Classifications = @{
@@ -248,6 +270,27 @@ $rebootAllowed = if ("$($conf['REBOOT'])" -match '^(no|false|0|off)$') { 0 } els
 $autoUpdateOn  = "$($conf['AUTO_UPDATE'])" -match '^(yes|true|1|on)$'
 $autoInstall   = if ($maintWindow -and $autoUpdateOn) { 1 } else { 0 }
 
+# Reboot of the urgent update: now (true), window (false, default - in the maintenance window, after its
+# updates) or no (never - only report it); $null = invalid
+function ConvertTo-RebootMode([string]$Value) {
+    switch -Regex ($Value.Trim().ToLower()) {
+        '^(yes|true|1|on|now)$'       { return 'now' }
+        '^(|no|false|0|off|window)$'  { return 'window' }
+        '^never$'                     { return 'no' }
+    }
+    $null
+}
+# KB numbers of a value (KB5034441, normalized, unique); other names (Linux packages) are left out
+function Get-KbList([string]$Value) {
+    @($Value -split '[,\s]+' | Where-Object { $_ -match '^KB\d+$' } | ForEach-Object { $_.ToUpper() } | Select-Object -Unique)
+}
+# Urgent update (UPDATE_PACKAGE, done by -AutoUpdate once per value): on Windows the KB numbers in it, the
+# other names are Linux packages - one value (for example a template macro) can serve all hosts
+$updatePackageText = "$($conf['UPDATE_PACKAGE'])".Trim()
+$updateKbs    = Get-KbList $updatePackageText
+$updateReboot = ConvertTo-RebootMode "$($conf['UPDATE_REBOOT'])"
+if (-not $updateReboot) { $updateReboot = 'window' }
+
 # The settings that are set, each with its source: [S] = Zabbix host macro, [C] = patchbix.conf (the item
 # preprocessing shows them as symbols); empty = nothing set - no automatic updates
 # (item patch.config.override, column Config of the dashboards)
@@ -256,7 +299,9 @@ foreach ($s in @(
         @('MAINTENANCE_WINDOW', 'window', $(if ($maintWindow) { $maintWindow } else { 'none (no automatic updates)' })),
         @('AUTO_UPDATE', 'auto update', $(if ($autoUpdateOn) { 'true' + $(if (-not $maintWindow) { ' (no window - nothing is installed)' }) } else { 'false' })),
         @('EXCLUDE', 'exclude', $(if ($excludeText) { $excludeText } else { '-' })),
-        @('REBOOT', 'reboot', $(if ($rebootAllowed) { 'true' } else { 'false' })))) {
+        @('REBOOT', 'reboot', $(if ($rebootAllowed) { 'true' } else { 'false' })),
+        @('UPDATE_PACKAGE', 'update package', $(if ($updateKbs.Count) { $updateKbs -join ', ' } elseif ($updatePackageText) { "$updatePackageText (no KB numbers - nothing on Windows)" } else { '-' })),
+        @('UPDATE_REBOOT', 'update reboot', $(switch ($updateReboot) { 'now' { 'true (right away)' } 'window' { 'false (in the maintenance window)' } default { 'never' } })))) {
     if (-not $s[2]) { continue }
     if ($confMacro.Contains($s[0])) { $configParts += "[S] $($s[1]): $($s[2])" }
     elseif ($confFile.Contains($s[0])) { $configParts += "[C] $($s[1]): $($s[2])" }
@@ -348,8 +393,8 @@ function Get-Maintenance([string]$Spec) {
 # ---------------- Settings from the Zabbix host macros (-ZabbixConfig) ----------------
 # Run by the Zabbix agent (UserParameter patch.config). Invalid values: nothing is written, "ERROR: ..."
 function Set-MacroConfig([string]$Values) {
-    $f = @($Values -split '\|') + @('', '', '', '')
-    $w = $f[0].Trim(); $a = $f[1].Trim(); $e = $f[2].Trim(); $r = $f[3].Trim()
+    $f = @($Values -split '\|') + @('', '', '', '', '', '')
+    $w = $f[0].Trim(); $a = $f[1].Trim(); $e = $f[2].Trim(); $r = $f[3].Trim(); $up = $f[4].Trim(); $ur = $f[5].Trim()
     $keys = @(); $lines = @()
     if ($w) {
         if ($w -in 'none', 'any') { $w = '' }
@@ -376,6 +421,17 @@ function Set-MacroConfig([string]$Values) {
         else { return "ERROR: invalid {`$PATCH.CONF.REBOOT} '$r' (true / false)" }
         $keys += 'REBOOT'; $lines += "REBOOT=`"$r`""
     }
+    if ($up -and $up -ne 'none') {
+        if ($up -notmatch '^[0-9A-Za-z ._+:,%\-]*$') { return "ERROR: invalid {`$PATCH.CONF.UPDATE_PACKAGE} '$up'" }
+        $up = $up -replace '%', '*'
+        $keys += 'UPDATE_PACKAGE'; $lines += "UPDATE_PACKAGE=`"$up`""
+    }
+    if ($ur) {
+        $um = ConvertTo-RebootMode $ur
+        if (-not $um) { return "ERROR: invalid {`$PATCH.CONF.UPDATE_REBOOT} '$ur' (true = right away / false = in the maintenance window / never)" }
+        $ur = @{ now = 'true'; window = 'false'; no = 'never' }[$um]
+        $keys += 'UPDATE_REBOOT'; $lines += "UPDATE_REBOOT=`"$ur`""
+    }
     $content = @(
         '# patchbix-from-zbx-host-macro.cache - written by the Zabbix agent from the host macros {$PATCH.CONF.*}'
         '# (item patch.config, patchbix-windows.ps1 -ZabbixConfig). Don''t edit it: it is overwritten when a macro'
@@ -397,6 +453,35 @@ function Set-MacroConfig([string]$Values) {
     "OK, written: $summary"
 }
 if ($PSBoundParameters.ContainsKey('ZabbixConfig')) { Set-MacroConfig $ZabbixConfig; exit 0 }
+
+# State of the automatic runs: C:\ProgramData\patchbix
+$stateDir    = Join-Path $env:ProgramData 'patchbix'
+$stamp       = Join-Path $stateDir 'last-auto-update'
+# UPDATE_PACKAGE done for this value / reboot left for the next maintenance window (UPDATE_REBOOT false)
+$pkgStamp    = Join-Path $stateDir 'last-update-package'
+$rebootStamp = Join-Path $stateDir 'reboot-in-window'
+
+# A reboot left for the maintenance window that is still due (the host didn't reboot since); an old one is removed
+function Test-RebootStamp {
+    if (-not (Test-Path $rebootStamp)) { return $false }
+    $boot = $null; try { $boot = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime } catch {}
+    if (-not $boot -or (Get-Item $rebootStamp).LastWriteTime -gt $boot) { return $true }
+    Remove-Item $rebootStamp -Force -ErrorAction SilentlyContinue
+    $false
+}
+
+# Urgent update for the dashboards: the KB numbers, the reboot (2 right away, 1 in the maintenance window,
+# 0 never) and the reboot left for the maintenance window (start of the window, 0 = none)
+function Get-UpdateItemLines($m) {
+    $s = 0
+    if (Test-RebootStamp) {
+        $t = if ($m.active) { $m.start } else { $m.next }
+        if ($t) { $s = ConvertTo-Epoch $t }
+    }
+    "- patch.update.package $(Q $(if ($updateKbs.Count) { $updateKbs -join ', ' } else { '-' }))"
+    "- patch.update.reboot $(@{ now = 2; window = 1; no = 0 }[$updateReboot])"
+    "- patch.reboot.scheduled $s"
+}
 
 # patch.autoupdate and its detail from the base (OS mode 0-2, Azure scheduled patching, SCCM software updates)
 # and the patch settings: 0 disabled, 1 OS security, 2 OS all, 3 patch management, 4 OS + patch management,
@@ -426,6 +511,7 @@ if ($SendConfig) {
         "- patch.exclude $(Q $(if ($excludeText.Trim()) { $excludeText.Trim() } else { '-' }))"
     )
     if ($m.next) { $lines += "- patch.maintenance.next $(ConvertTo-Epoch $m.next)" }
+    $lines += Get-UpdateItemLines $m
     # Automatic updates with the new settings (the base from the last full check)
     if (Test-Path $AutoStatePath) {
         try {
@@ -493,7 +579,7 @@ function Install-AgentConfig {
     $upFile = Join-Path $incDir 'patchbix-userparameter.conf'
     $content = @(
         '# Settings from the Zabbix host macros {$PATCH.CONF.*} - installed by patchbix-windows.ps1'
-        "UserParameter=patch.config[*],powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -ConfigPath `"$ConfigPath`" -ZabbixConfig `"`$1|`$2|`$3|`$4`""
+        "UserParameter=patch.config[*],powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -ConfigPath `"$ConfigPath`" -ZabbixConfig `"`$1|`$2|`$3|`$4|`$5|`$6`""
     )
     $upBackup = $null
     if (-not ((Test-Path $upFile) -and ((@(Get-Content $upFile) -join "`n") -eq ($content -join "`n")))) {
@@ -541,6 +627,8 @@ if ($ShowConfig) {
         auto_update        = [bool]$autoInstall
         auto_update_set    = [bool]$autoUpdateOn
         maintenance_types  = $maint.types
+        update_package     = $updateKbs -join ', '
+        update_reboot      = $updateReboot
         macro_config       = $PatchConfigMacro
         macro_keys         = $macroKeys
         config_summary     = $configSummary
@@ -548,17 +636,68 @@ if ($ShowConfig) {
     exit 0
 }
 
-# -AutoUpdate (scheduled task every 15 min): only with a maintenance window, when it is open, once per window
-$stateDir = Join-Path $env:ProgramData 'patchbix'
 # Older versions: C:\ProgramData\zbx-patch
 $oldStateDir = Join-Path $env:ProgramData 'zbx-patch'
 if ((Test-Path $oldStateDir) -and -not (Test-Path $stateDir)) { try { Move-Item $oldStateDir $stateDir -ErrorAction Stop } catch {} }
-$stamp    = Join-Path $stateDir 'last-auto-update'
 $logFile  = $null
+function Get-AutoStamp { $v = 0; try { $v = [long](Get-Content $stamp -ErrorAction Stop | Select-Object -First 1) } catch {}; $v }
+
+# -UpdatePackage: only these KB numbers now (urgent fix), reboot by -Reboot or UPDATE_REBOOT
+$kbRun = $false; $pendingReboot = $false
+if ($PSBoundParameters.ContainsKey('UpdatePackage')) {
+    $updateKbs = Get-KbList $UpdatePackage
+    if (-not $updateKbs.Count) { Write-Warning "-UpdatePackage: no KB numbers in '$UpdatePackage' (KB5034441, comma separated)"; exit 1 }
+    if ($Reboot) {
+        $updateReboot = ConvertTo-RebootMode $Reboot
+        if (-not $updateReboot) { Write-Warning '-Reboot true|false|never'; exit 1 }
+    }
+    $kbRun = $true; $Update = $true
+}
+
 if ($AutoUpdate) {
+    # 1. Urgent update (UPDATE_PACKAGE, {$PATCH.CONF.UPDATE_PACKAGE}): its KB numbers right away, once per value,
+    #    also outside the window and without AUTO_UPDATE; a cleared value can be set again
+    $kbValue = $updateKbs -join ', '
+    $lastKb  = ''; try { $lastKb = "$(Get-Content $pkgStamp -ErrorAction Stop | Select-Object -First 1)".Trim() } catch {}
+    if (-not $kbValue) {
+        Remove-Item $pkgStamp -Force -ErrorAction SilentlyContinue
+    } elseif ($lastKb -ne $kbValue) {
+        New-Item -ItemType Directory -Force $stateDir | Out-Null
+        Set-Content -Path $pkgStamp -Value $kbValue
+        $logFile = Join-Path $stateDir 'update.log'
+        Start-Transcript -Path $logFile -Append | Out-Null
+        Write-Output ("=== {0:yyyy-MM-dd HH:mm} update of '{1}' (UPDATE_PACKAGE), reboot: {2}" -f (Get-Date), $kbValue,
+            @{ now = 'right away'; window = 'in the maintenance window'; no = 'never' }[$updateReboot])
+        $kbRun = $true; $Update = $true
+    }
+}
+if ($AutoUpdate -and -not $kbRun) {
+    # 2. A reboot left for the maintenance window (UPDATE_REBOOT false): in the window where the updates run,
+    #    after them - with the automatic updates once after the update run of the window, without them when
+    #    the window opens (not when the host rebooted meanwhile)
+    if (Test-RebootStamp) {
+        if ($maint.active -and $autoInstall -and (Get-AutoStamp) -lt (ConvertTo-Epoch $maint.start)) {
+            $pendingReboot = $true   # the update run below reboots after the updates
+        } elseif ($maint.active) {
+            Remove-Item $rebootStamp -Force -ErrorAction SilentlyContinue
+            $logFile = Join-Path $stateDir 'update.log'
+            Start-Transcript -Path $logFile -Append | Out-Null
+            Write-Output ("=== {0:yyyy-MM-dd HH:mm} reboot in the maintenance window '{1}' (after the urgent update)" -f (Get-Date), $maintWindow)
+            shutdown.exe /r /t 120 /c "Reboot in the maintenance window (patchbix-windows.ps1)"
+            if ($LASTEXITCODE -eq 0) {
+                Send-ToZabbix -SenderArgs @('-k', 'patch.reboot.required', '-o', 0) | Out-Null
+                Send-ToZabbix -SenderArgs @('-k', 'patch.reboot.scheduled', '-o', 0) | Out-Null
+                Write-Output 'Rebooting in 2 minutes (cancel: shutdown /a).'
+            } else {
+                Write-Warning 'The reboot failed (shutdown /r), reboot the host by hand'
+            }
+            Stop-Transcript | Out-Null
+            exit 0
+        }
+    }
+    # 3. Automatic updates in the maintenance window
     if (-not ($autoInstall -and $maint.active)) { exit 0 }
-    $last = 0; try { $last = [long](Get-Content $stamp -ErrorAction Stop | Select-Object -First 1) } catch {}
-    if ($last -ge (ConvertTo-Epoch $maint.start)) { exit 0 }
+    if ((Get-AutoStamp) -ge (ConvertTo-Epoch $maint.start)) { exit 0 }
     New-Item -ItemType Directory -Force $stateDir | Out-Null
     Set-Content -Path $stamp -Value (ConvertTo-Epoch (Get-Date))
     $logFile = Join-Path $stateDir 'update.log'
@@ -620,10 +759,13 @@ if ($ResendInstall) {
 
 # ---------------- Install updates (-Update) ----------------
 # Like the Ansible playbook: security, critical, update rollups, definitions and updates without EXCLUDE,
-# reboot when needed and allowed; the result goes to the patch.install.* items
+# reboot when needed and allowed; the result goes to the patch.install.* items.
+# Urgent update ($kbRun: -UpdatePackage / UPDATE_PACKAGE): only its KB numbers, also outside the window and
+# also when they are in EXCLUDE or hidden; the reboot by UPDATE_REBOOT (-Reboot)
 function Install-Updates {
     # Only in an open maintenance window and only its update types; -Force = all updates, also outside
-    if ($Force) { $types = '*' }
+    if ($kbRun) { $types = 'kb' }
+    elseif ($Force) { $types = '*' }
     elseif ($maint.active) { $types = $maint.types }
     elseif (-not $maintWindow) {
         Write-Host 'SKIPPED: no maintenance window - updates are installed only in a maintenance window. Install now with -Force.'
@@ -634,18 +776,29 @@ function Install-Updates {
         return 'skipped'
     }
     $typeList = @($types -split '\+')
-    Write-Host "Update types: $(if ($types -eq '*') { 'all' } else { $types })"
+    Write-Host "Update types: $(if ($kbRun) { "KB numbers: $($updateKbs -join ', ')" } elseif ($types -eq '*') { 'all' } else { $types })"
     $install = @('e6cf1350-c01b-414d-a61f-263d14d133b4', '0fa1201d-4330-4fa8-8ae9-b877473b6441', 'e0789628-ce08-4437-be74-2495b842f43b',
                  '28bc880e-0592-4cbf-8f95-c79b17911d5f', 'cd5ffd1e-e932-4e3a-bf74-18bf0b1bbd83')
-    $installed = @(); $failed = @(); $err = ''; $needReboot = $false
+    $installed = @(); $failed = @(); $err = ''; $needReboot = $false; $offered = @()
     Write-Host '=== Searching for updates'
     try {
         $session = New-Object -ComObject Microsoft.Update.Session
-        $found   = $session.CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0 and Type='Software'").Updates
+        $criteria = if ($kbRun) { "IsInstalled=0 and Type='Software'" } else { "IsInstalled=0 and IsHidden=0 and Type='Software'" }
+        $found   = $session.CreateUpdateSearcher().Search($criteria).Updates
         $coll    = New-Object -ComObject Microsoft.Update.UpdateColl
         foreach ($u in $found) {
             $ok = $false
             $cats = @(foreach ($cat in $u.Categories) { "$($cat.CategoryID)".ToLower() })
+            if ($kbRun) {
+                # only the KB numbers of the urgent update (also when hidden or in EXCLUDE)
+                $hit = @(foreach ($id in $u.KBArticleIDs) { if ($updateKbs -contains "KB$id") { "KB$id".ToUpper() } })
+                if (-not $hit.Count) { continue }
+                $offered += $hit
+                if ($u.IsHidden) { try { $u.IsHidden = $false; Write-Host "Unhidden: $($u.Title)" } catch {} }
+                if (-not $u.EulaAccepted) { $u.AcceptEula() }
+                [void]$coll.Add($u)
+                continue
+            }
             if ($types -eq '*') { $ok = @($cats | Where-Object { $install -contains $_ }).Count -gt 0 }
             else {
                 # crit = classification Critical Updates or MSRC severity Critical, sec = Security Updates, def = definitions
@@ -678,9 +831,39 @@ function Install-Updates {
     }
     # Same detection as the check (patch.reboot.required), also a reboot left over from an earlier install
     if (@(Get-RebootReasons).Count -gt 0) { $needReboot = $true }
-    $doReboot = (-not $err) -and $needReboot -and $rebootAllowed
-    $result = if ($err) { "FAILED: $err" } else {
-        "OK, installed $($installed.Count), failed $($failed.Count)" + $(if ($doReboot) { ', rebooting' } elseif ($needReboot) { ', reboot required' } else { '' })
+    # Reboot: '' = REBOOT (-Update), now, window (now when the window is open and its update run is done,
+    # otherwise in the window - -AutoUpdate) or no; the urgent update takes UPDATE_REBOOT (-Reboot)
+    $rmode = if ($kbRun) { $updateReboot } else { '' }
+    $doReboot = $false; $later = $false
+    if ($pendingReboot) {
+        # the reboot left for this window after the urgent update - also when nothing else needs it
+        $needReboot = $true; $doReboot = $true
+    } elseif (-not $err -and $needReboot) {
+        switch ($rmode) {
+            ''       { $doReboot = [bool]$rebootAllowed }
+            'now'    { $doReboot = $true }
+            'window' {
+                if ($maint.active -and (-not $autoInstall -or (Get-AutoStamp) -ge (ConvertTo-Epoch $maint.start))) { $doReboot = $true }
+                elseif ($maintWindow -and -not $maint.error) {
+                    try {
+                        New-Item -ItemType Directory -Force $stateDir | Out-Null
+                        Set-Content -Path $rebootStamp -Value (ConvertTo-Epoch (Get-Date)) -ErrorAction Stop
+                        $later = $true
+                    } catch {}
+                }
+            }
+        }
+    }
+    $rb = if ($doReboot) { ', rebooting' } elseif ($needReboot) {
+        if ($later -and $maint.active) { ', reboot in this maintenance window after its updates' }
+        elseif ($later) { ", reboot in the maintenance window$(if ($maint.next) { ' {0:yyyy-MM-dd HH:mm}' -f $maint.next })$(if ($autoInstall) { ' after its updates' })" }
+        elseif ($rmode -eq 'window') { ', reboot required (no maintenance window - reboot by hand)' }
+        else { ', reboot required' }
+    } else { '' }
+    $result = if ($err) { "FAILED: $err" } else { "OK, installed $($installed.Count), failed $($failed.Count)$rb" }
+    if ($kbRun) {
+        $notOffered = @($updateKbs | Where-Object { $offered -notcontains $_ })
+        $result += " (KB update: $($updateKbs -join ' ')$(if ($notOffered.Count) { ", not offered (installed or not for this Windows): $($notOffered -join ' ')" }))"
     }
     $list = @($installed | ForEach-Object { "Install  $_" }) + @($failed | ForEach-Object { "Failed  $_" })
     Write-Host '=== Result'
@@ -697,13 +880,15 @@ function Install-Updates {
     Write-Host '=== Sending the result to Zabbix'
     Send-InstallResult $run
     if ($doReboot) {
+        Remove-Item $rebootStamp -Force -ErrorAction SilentlyContinue
         Send-ToZabbix -SenderArgs @('-k', 'patch.reboot.required', '-o', 0) | Out-Null
+        Send-ToZabbix -SenderArgs @('-k', 'patch.reboot.scheduled', '-o', 0) | Out-Null
         # The check runs again after the reboot (startup trigger of the task "PatchBix check")
         shutdown.exe /r /t 120 /c "Reboot after the update (patchbix-windows.ps1)"
         Write-Host 'Rebooting in 2 minutes (cancel: shutdown /a).'
         return 'reboot'
     }
-    if ($needReboot) { Write-Warning "A reboot is required, but REBOOT=`"false`" in $PatchConfig" }
+    if ($needReboot -and -not $err -and $rmode -eq '') { Write-Warning "A reboot is required, but REBOOT=`"false`" in $PatchConfig" }
     return 'done'
 }
 if ($Update) {
@@ -954,6 +1139,7 @@ $lines = @(
     "- patch.exclude $(Q $(if ($excludeText.Trim()) { $excludeText.Trim() } else { '-' }))"
 )
 if ($maint.next) { $lines += "- patch.maintenance.next $(ConvertTo-Epoch $maint.next)" }
+$lines += Get-UpdateItemLines $maint
 if ($lastUpdate) {
     $lines += "- patch.lastupdate.timestamp $(ConvertTo-Epoch $lastUpdate)"
     $lines += "- patch.lastupdate.patchday $(Get-PatchDay $lastUpdate)"
